@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bharat KYC - Secure Identity Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    success: {
+                        DEFAULT: "var(--success)",
+                        foreground: "var(--success-foreground)",
+                    },
+                    border: "var(--border)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["Roboto", "sans-serif"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(0 0% 96%);
+            --foreground: hsl(222 84% 5%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222 84% 5%);
+            --primary: hsl(212 72% 39%);
+            --primary-foreground: hsl(0 0% 100%);
+            --secondary: hsl(36 100% 50%);
+            --secondary-foreground: hsl(0 0% 100%);
+            --muted: hsl(210 40% 98%);
+            --muted-foreground: hsl(215 16% 47%);
+            --accent: hsl(36 100% 50%);
+            --accent-foreground: hsl(0 0% 100%);
+            --destructive: hsl(0 72% 51%);
+            --destructive-foreground: hsl(0 0% 100%);
+            --success: hsl(122 39% 35%);
+            --success-foreground: hsl(0 0% 100%);
+            --border: hsl(214 32% 91%);
+            --ring: hsl(212 72% 39%);
+            --radius: 12px;
+        }
+        
+        .offline-indicator {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .step-progress {
+            transition: all 0.3s ease;
+        }
+        
+        .step-progress.active {
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+        }
+        
+        .step-progress.completed {
+            background-color: var(--success);
+            color: var(--success-foreground);
+        }
+    </style>
+</head>
+<body class="bg-background font-sans">
+    <!-- @COMPONENT: OfflineIndicator -->
+    <div id="offlineIndicator" class="fixed top-0 left-0 right-0 bg-destructive text-destructive-foreground p-2 text-center text-sm font-medium z-50 hidden offline-indicator">
+        <span class="material-icons text-sm align-middle mr-1">wifi_off</span>
+        ऑफ़लाइन मोड | Offline Mode - आपका डेटा सुरक्षित है | Your data is safe
+    </div>
+    <!-- @END_COMPONENT: OfflineIndicator -->
+
+    <!-- @COMPONENT: Header -->
+    <header class="bg-card shadow-sm border-b border-border">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                    <span class="material-icons text-primary-foreground text-lg">verified_user</span>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-foreground">Bharat KYC</h1>
+                    <p class="text-xs text-muted-foreground">सुरक्षित पहचान सत्यापन</p>
+                </div>
+            </div>
+            <button id="languageToggle" class="flex items-center space-x-1 px-3 py-1 bg-muted rounded-lg">
+                <span class="material-icons text-sm">language</span>
+                <span class="text-sm font-medium" data-bind="currentLanguage">हिं</span>
+            </button>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <!-- @COMPONENT: MainContainer -->
+    <main class="max-w-md mx-auto min-h-screen bg-background">
+        
+        <!-- @COMPONENT: WelcomeScreen -->
+        <div id="welcomeScreen" class="p-6 space-y-6">
+            <!-- Hero Section -->
+            <div class="text-center space-y-4 py-8">
+                <!-- Government verification badge with Indian flag colors -->
+                <div class="w-24 h-24 mx-auto bg-gradient-to-br from-orange-400 via-white to-green-500 rounded-full flex items-center justify-center shadow-lg">
+                    <div class="w-20 h-20 bg-card rounded-full flex items-center justify-center">
+                        <span class="material-icons text-4xl text-primary">account_balance</span>
+                    </div>
+                </div>
+                <h2 class="text-2xl font-bold text-foreground">
+                    स्वागत है | Welcome
+                </h2>
+                <p class="text-muted-foreground text-lg leading-relaxed">
+                    अपनी पहचान सत्यापित करने के लिए 3 आसान चरणों में<br>
+                    <span class="text-sm">Verify your identity in 3 easy steps</span>
+                </p>
+            </div>
+
+            <!-- Trust Indicators -->
+            <div class="bg-card rounded-xl p-4 space-y-3">
+                <div class="flex items-center space-x-3">
+                    <span class="material-icons text-success">security</span>
+                    <span class="text-sm font-medium">बैंक-स्तरीय सुरक्षा | Bank-level security</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="material-icons text-success">offline_bolt</span>
+                    <span class="text-sm font-medium">ऑफ़लाइन समर्थन | Offline support</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="material-icons text-success">schedule</span>
+                    <span class="text-sm font-medium">2 मिनट में पूर्ण | Complete in 2 minutes</span>
+                </div>
+            </div>
+
+            <!-- Language Selection -->
+            <div class="bg-card rounded-xl p-4">
+                <h3 class="font-semibold mb-3 text-foreground">भाषा चुनें | Choose Language</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="language-btn p-3 border-2 border-primary bg-primary text-primary-foreground rounded-lg font-medium transition-all">
+                        हिंदी
+                    </button>
+                    <button class="language-btn p-3 border-2 border-border bg-card text-foreground rounded-lg font-medium transition-all hover:border-primary">
+                        English
+                    </button>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <div class="space-y-4">
+                <button id="startKYC" class="w-full bg-primary text-primary-foreground p-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all">
+                    <span class="material-icons align-middle mr-2">arrow_forward</span>
+                    शुरू करें | Start KYC
+                </button>
+                
+                <!-- Voice Guide -->
+                <button class="w-full bg-secondary text-secondary-foreground p-3 rounded-lg font-medium">
+                    <span class="material-icons align-middle mr-2">volume_up</span>
+                    आवाज़ गाइड | Voice Guide
+                </button>
+            </div>
+
+            <!-- Help Section -->
+            <div class="text-center space-y-2 pt-4">
+                <p class="text-sm text-muted-foreground">सहायता चाहिए? | Need help?</p>
+                <button class="text-primary font-medium">
+                    <span class="material-icons text-sm align-middle mr-1">support_agent</span>
+                    1800-XXX-XXXX पर कॉल करें
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: WelcomeScreen -->
+
+        <!-- @COMPONENT: DocumentSelection -->
+        <div id="documentSelection" class="p-6 space-y-6 hidden">
+            <!-- Progress Bar -->
+            <div class="flex items-center justify-between mb-6">
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">arrow_back</span>
+                </button>
+                <div class="flex-1 mx-4">
+                    <div class="flex items-center justify-center space-x-2">
+                        <div class="step-progress w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</div>
+                        <div class="w-12 h-1 bg-border rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-bold">2</div>
+                        <div class="w-12 h-1 bg-border rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-bold">3</div>
+                    </div>
+                </div>
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">help_outline</span>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <h2 class="text-xl font-bold text-foreground text-center">
+                    दस्तावेज़ चुनें | Select Document
+                </h2>
+                <p class="text-muted-foreground text-center">
+                    कोई एक दस्तावेज़ चुनें | Choose any one document
+                </p>
+            </div>
+
+            <!-- Document Options -->
+            <div class="space-y-4">
+                <!-- Aadhaar Card -->
+                <button class="document-option w-full bg-card border-2 border-border rounded-xl p-4 transition-all hover:border-primary hover:shadow-md">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                            <span class="material-icons text-white">credit_card</span>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h3 class="font-semibold text-foreground">आधार कार्ड | Aadhaar Card</h3>
+                            <p class="text-sm text-muted-foreground">12 अंकों का नंबर | 12-digit number</p>
+                        </div>
+                        <div class="text-success">
+                            <span class="material-icons">verified</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- PAN Card -->
+                <button class="document-option w-full bg-card border-2 border-border rounded-xl p-4 transition-all hover:border-primary hover:shadow-md">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                            <span class="material-icons text-white">business_center</span>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h3 class="font-semibold text-foreground">पैन कार्ड | PAN Card</h3>
+                            <p class="text-sm text-muted-foreground">10 अक्षरों का कोड | 10-character code</p>
+                        </div>
+                        <div class="text-success">
+                            <span class="material-icons">verified</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Driver's License -->
+                <button class="document-option w-full bg-card border-2 border-border rounded-xl p-4 transition-all hover:border-primary hover:shadow-md">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                            <span class="material-icons text-white">drive_eta</span>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h3 class="font-semibold text-foreground">ड्राइविंग लाइसेंस | Driving License</h3>
+                            <p class="text-sm text-muted-foreground">वैध लाइसेंस | Valid license</p>
+                        </div>
+                        <div class="text-success">
+                            <span class="material-icons">verified</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Voter ID -->
+                <button class="document-option w-full bg-card border-2 border-border rounded-xl p-4 transition-all hover:border-primary hover:shadow-md">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
+                            <span class="material-icons text-white">how_to_vote</span>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h3 class="font-semibold text-foreground">वोटर आईडी | Voter ID</h3>
+                            <p class="text-sm text-muted-foreground">मतदाता पहचान पत्र | Electoral photo ID</p>
+                        </div>
+                        <div class="text-success">
+                            <span class="material-icons">verified</span>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- DigiLocker Option -->
+            <div class="bg-gradient-to-r from-primary to-blue-600 rounded-xl p-4 text-primary-foreground">
+                <div class="flex items-center space-x-3 mb-3">
+                    <span class="material-icons text-2xl">cloud_done</span>
+                    <div>
+                        <h3 class="font-semibold">DigiLocker से जोड़ें</h3>
+                        <p class="text-sm opacity-90">Connect with DigiLocker</p>
+                    </div>
+                </div>
+                <button class="w-full bg-white text-primary p-3 rounded-lg font-semibold">
+                    <span class="material-icons align-middle mr-2">link</span>
+                    Connect DigiLocker
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: DocumentSelection -->
+
+        <!-- @COMPONENT: DocumentCapture -->
+        <div id="documentCapture" class="space-y-6 hidden">
+            <!-- Progress Bar -->
+            <div class="p-4 flex items-center justify-between">
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">arrow_back</span>
+                </button>
+                <div class="flex-1 mx-4">
+                    <div class="flex items-center justify-center space-x-2">
+                        <div class="step-progress w-8 h-8 rounded-full bg-success text-success-foreground flex items-center justify-center text-sm font-bold">✓</div>
+                        <div class="w-12 h-1 bg-success rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</div>
+                        <div class="w-12 h-1 bg-border rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-bold">3</div>
+                    </div>
+                </div>
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">help_outline</span>
+                </button>
+            </div>
+
+            <!-- Camera Preview -->
+            <div class="px-6">
+                <h2 class="text-xl font-bold text-foreground text-center mb-2">
+                    आधार कार्ड की फोटो लें
+                </h2>
+                <p class="text-muted-foreground text-center mb-6 text-sm">
+                    Take photo of Aadhaar Card
+                </p>
+
+                <!-- Camera Container -->
+                <div class="relative bg-card rounded-2xl overflow-hidden shadow-lg">
+                    <!-- Placeholder for camera feed -->
+                    <div class="aspect-[4/3] bg-gradient-to-br from-muted to-border flex items-center justify-center relative">
+                        <span class="material-icons text-6xl text-muted-foreground">camera_alt</span>
+                        
+                        <!-- Document Frame Overlay -->
+                        <div class="absolute inset-4 border-2 border-white border-dashed rounded-lg flex items-center justify-center">
+                            <div class="text-center text-white">
+                                <span class="material-icons text-3xl mb-2 block">credit_card</span>
+                                <p class="text-sm font-medium">कार्ड को फ्रेम में रखें</p>
+                                <p class="text-xs">Place card in frame</p>
+                            </div>
+                        </div>
+
+                        <!-- Corner guides -->
+                        <div class="absolute top-4 left-4 w-6 h-6 border-l-4 border-t-4 border-secondary rounded-tl-lg"></div>
+                        <div class="absolute top-4 right-4 w-6 h-6 border-r-4 border-t-4 border-secondary rounded-tr-lg"></div>
+                        <div class="absolute bottom-4 left-4 w-6 h-6 border-l-4 border-b-4 border-secondary rounded-bl-lg"></div>
+                        <div class="absolute bottom-4 right-4 w-6 h-6 border-r-4 border-b-4 border-secondary rounded-br-lg"></div>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="bg-card rounded-xl p-4 mt-4">
+                    <h3 class="font-semibold text-foreground mb-3 flex items-center">
+                        <span class="material-icons text-primary mr-2">lightbulb</span>
+                        फोटो के लिए सुझाव | Photo Tips
+                    </h3>
+                    <div class="space-y-2 text-sm text-muted-foreground">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-success rounded-full"></span>
+                            <span>अच्छी रोशनी में फोटो लें | Take photo in good light</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-success rounded-full"></span>
+                            <span>कार्ड को सीधा रखें | Keep card straight</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-success rounded-full"></span>
+                            <span>टेक्स्ट साफ दिखना चाहिए | Text should be clear</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Capture Controls -->
+                <div class="flex items-center justify-center space-x-6 mt-6">
+                    <!-- Flash Toggle -->
+                    <button class="p-3 bg-muted rounded-full">
+                        <span class="material-icons text-foreground">flash_off</span>
+                    </button>
+                    
+                    <!-- Capture Button -->
+                    <button id="capturePhoto" class="w-16 h-16 bg-primary rounded-full flex items-center justify-center shadow-lg">
+                        <span class="material-icons text-primary-foreground text-2xl">camera</span>
+                    </button>
+                    
+                    <!-- Gallery -->
+                    <button class="p-3 bg-muted rounded-full">
+                        <span class="material-icons text-foreground">photo_library</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: DocumentCapture -->
+
+        <!-- @COMPONENT: FaceVerification -->
+        <div id="faceVerification" class="space-y-6 hidden">
+            <!-- Progress Bar -->
+            <div class="p-4 flex items-center justify-between">
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">arrow_back</span>
+                </button>
+                <div class="flex-1 mx-4">
+                    <div class="flex items-center justify-center space-x-2">
+                        <div class="step-progress w-8 h-8 rounded-full bg-success text-success-foreground flex items-center justify-center text-sm font-bold">✓</div>
+                        <div class="w-12 h-1 bg-success rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-success text-success-foreground flex items-center justify-center text-sm font-bold">✓</div>
+                        <div class="w-12 h-1 bg-success rounded"></div>
+                        <div class="step-progress w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</div>
+                    </div>
+                </div>
+                <button class="p-2 hover:bg-muted rounded-lg">
+                    <span class="material-icons">help_outline</span>
+                </button>
+            </div>
+
+            <!-- Face Capture -->
+            <div class="px-6">
+                <h2 class="text-xl font-bold text-foreground text-center mb-2">
+                    चेहरे का सत्यापन करें
+                </h2>
+                <p class="text-muted-foreground text-center mb-6 text-sm">
+                    Face Verification
+                </p>
+
+                <!-- Face Camera Container -->
+                <div class="relative bg-card rounded-2xl overflow-hidden shadow-lg">
+                    <div class="aspect-square bg-gradient-to-br from-muted to-border flex items-center justify-center relative">
+                        <span class="material-icons text-6xl text-muted-foreground">face</span>
+                        
+                        <!-- Face Frame Overlay -->
+                        <div class="absolute inset-8 border-4 border-dashed border-white rounded-full flex items-center justify-center">
+                            <div class="text-center text-white">
+                                <p class="text-sm font-medium">चेहरा यहाँ रखें</p>
+                                <p class="text-xs">Position face here</p>
+                            </div>
+                        </div>
+
+                        <!-- Liveness Detection Indicators -->
+                        <div class="absolute top-4 left-4 bg-success text-success-foreground px-3 py-1 rounded-full text-xs font-medium">
+                            <span class="material-icons text-sm align-middle mr-1">visibility</span>
+                            Live Detection
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liveness Instructions -->
+                <div class="bg-card rounded-xl p-4 mt-4">
+                    <h3 class="font-semibold text-foreground mb-3 flex items-center">
+                        <span class="material-icons text-primary mr-2">face</span>
+                        निर्देश | Instructions
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3 p-2 bg-muted rounded-lg">
+                            <span class="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">1</span>
+                            <span class="text-sm">सीधे कैमरे में देखें | Look straight at camera</span>
+                        </div>
+                        <div class="flex items-center space-x-3 p-2 bg-muted rounded-lg">
+                            <span class="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">2</span>
+                            <span class="text-sm">धीरे से पलक झपकाएं | Blink slowly</span>
+                        </div>
+                        <div class="flex items-center space-x-3 p-2 bg-muted rounded-lg">
+                            <span class="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">3</span>
+                            <span class="text-sm">सिर को हल्का घुमाएं | Turn head slightly</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Verification Button -->
+                <button id="startFaceVerification" class="w-full bg-primary text-primary-foreground p-4 rounded-xl font-semibold text-lg mt-6">
+                    <span class="material-icons align-middle mr-2">face_retouching_natural</span>
+                    सत्यापन शुरू करें | Start Verification
+                </button>
+
+                <!-- Privacy Note -->
+                <div class="bg-muted rounded-lg p-3 mt-4">
+                    <div class="flex items-start space-x-2">
+                        <span class="material-icons text-sm text-muted-foreground mt-0.5">lock</span>
+                        <div class="text-xs text-muted-foreground">
+                            <p>आपका चेहरा डेटा एन्क्रिप्टेड है और केवल सत्यापन के लिए उपयोग होता है।</p>
+                            <p class="mt-1">Your face data is encrypted and used only for verification.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: FaceVerification -->
+
+        <!-- @COMPONENT: ReviewSubmission -->
+        <div id="reviewSubmission" class="p-6 space-y-6 hidden">
+            <h2 class="text-xl font-bold text-foreground text-center">
+                विवरण की समीक्षा करें | Review Details
+            </h2>
+
+            <!-- Document Preview -->
+            <div class="bg-card rounded-xl p-4 space-y-4">
+                <h3 class="font-semibold text-foreground">अपलोड किए गए दस्तावेज़ | Uploaded Documents</h3>
+                
+                <div class="flex items-center space-x-3 p-3 bg-muted rounded-lg">
+                    <span class="material-icons text-success">check_circle</span>
+                    <div class="flex-1">
+                        <p class="font-medium text-foreground">आधार कार्ड | Aadhaar Card</p>
+                        <p class="text-sm text-muted-foreground">XXXX XXXX 1234</p>
+                    </div>
+                    <button class="text-primary">
+                        <span class="material-icons">edit</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center space-x-3 p-3 bg-muted rounded-lg">
+                    <span class="material-icons text-success">check_circle</span>
+                    <div class="flex-1">
+                        <p class="font-medium text-foreground">चेहरा सत्यापन | Face Verification</p>
+                        <p class="text-sm text-muted-foreground">सत्यापित | Verified</p>
+                    </div>
+                    <button class="text-primary">
+                        <span class="material-icons">edit</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div class="bg-card rounded-xl p-4 space-y-3">
+                <h3 class="font-semibold text-foreground">निकाली गई जानकारी | Extracted Information</h3>
+                
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-muted-foreground">नाम | Name:</span>
+                        <span class="font-medium" data-bind="extractedName">राज कुमार शर्मा</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-muted-foreground">जन्म तिथि | DOB:</span>
+                        <span class="font-medium" data-bind="extractedDOB">15/06/1985</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-muted-foreground">लिंग | Gender:</span>
+                        <span class="font-medium" data-bind="extractedGender">पुरुष | Male</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consent -->
+            <div class="bg-card rounded-xl p-4">
+                <label class="flex items-start space-x-3 cursor-pointer">
+                    <input type="checkbox" class="mt-1 w-5 h-5 text-primary rounded border-border" checked>
+                    <div class="text-sm">
+                        <p class="font-medium text-foreground">मैं सहमत हूँ | I agree</p>
+                        <p class="text-muted-foreground mt-1">
+                            नियम व शर्तों और गोपनीयता नीति से सहमत हूँ। मेरी जानकारी का उपयोग केवल सत्यापन के लिए होगा।
+                        </p>
+                        <p class="text-muted-foreground mt-1 text-xs">
+                            I agree to terms & conditions and privacy policy. My information will be used only for verification.
+                        </p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="submitKYC" class="w-full bg-success text-success-foreground p-4 rounded-xl font-semibold text-lg">
+                <span class="material-icons align-middle mr-2">send</span>
+                जमा करें | Submit KYC
+            </button>
+        </div>
+        <!-- @END_COMPONENT: ReviewSubmission -->
+
+        <!-- @COMPONENT: SuccessScreen -->
+        <div id="successScreen" class="p-6 space-y-6 text-center hidden">
+            <!-- Success Animation -->
+            <div class="py-8">
+                <div class="w-24 h-24 mx-auto bg-success rounded-full flex items-center justify-center mb-4">
+                    <span class="material-icons text-success-foreground text-4xl">check_circle</span>
+                </div>
+                <h2 class="text-2xl font-bold text-foreground mb-2">
+                    सफल! | Success!
+                </h2>
+                <p class="text-muted-foreground">
+                    आपका KYC सत्यापन पूरा हो गया है<br>
+                    <span class="text-sm">Your KYC verification is complete</span>
+                </p>
+            </div>
+
+            <!-- Status Card -->
+            <div class="bg-card rounded-xl p-6 space-y-4">
+                <div class="flex items-center justify-center space-x-3">
+                    <span class="material-icons text-success">verified_user</span>
+                    <span class="font-semibold text-foreground">सत्यापित | Verified</span>
+                </div>
+                
+                <div class="text-sm text-muted-foreground space-y-1">
+                    <p>संदर्भ आईडी | Reference ID: <span class="font-mono text-foreground">KYC2024001234</span></p>
+                    <p>समय | Time: <span data-bind="currentTime">2024-01-15 14:30:25</span></p>
+                </div>
+            </div>
+
+            <!-- Next Steps -->
+            <div class="bg-card rounded-xl p-4">
+                <h3 class="font-semibold text-foreground mb-3">अगले कदम | Next Steps</h3>
+                <div class="space-y-2 text-sm text-muted-foreground text-left">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-primary rounded-full"></span>
+                        <span>24 घंटों में सत्यापन पूरा होगा | Verification will complete in 24 hours</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-primary rounded-full"></span>
+                        <span>SMS/Email में अपडेट मिलेगा | Updates via SMS/Email</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-primary rounded-full"></span>
+                        <span>संदर्भ आईडी को सुरक्षित रखें | Keep reference ID safe</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-3">
+                <button class="w-full bg-primary text-primary-foreground p-4 rounded-xl font-semibold">
+                    <span class="material-icons align-middle mr-2">download</span>
+                    रिपोर्ट डाउनलोड करें | Download Report
+                </button>
+                
+                <button class="w-full bg-muted text-foreground p-3 rounded-lg font-medium">
+                    <span class="material-icons align-middle mr-2">home</span>
+                    मुख्य ऐप पर वापस जाएं | Return to Main App
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: SuccessScreen -->
+
+    </main>
+    <!-- @END_COMPONENT: MainContainer -->
+
+    <!-- @COMPONENT: BottomNavigation -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-card border-t border-border max-w-md mx-auto">
+        <div class="flex items-center justify-around py-2">
+            <button class="flex flex-col items-center space-y-1 p-2">
+                <span class="material-icons text-primary">home</span>
+                <span class="text-xs text-primary font-medium">होम</span>
+            </button>
+            <button class="flex flex-col items-center space-y-1 p-2">
+                <span class="material-icons text-muted-foreground">help</span>
+                <span class="text-xs text-muted-foreground">सहायता</span>
+            </button>
+            <button class="flex flex-col items-center space-y-1 p-2">
+                <span class="material-icons text-muted-foreground">account_circle</span>
+                <span class="text-xs text-muted-foreground">प्रोफ़ाइल</span>
+            </button>
+        </div>
+    </nav>
+    <!-- @END_COMPONENT: BottomNavigation -->
+
+    <script>
+        // TODO: Implement business logic, API calls, and state management
+        (function() {
+            // App state management
+            let currentScreen = 'welcomeScreen';
+            let selectedLanguage = 'hindi';
+            let isOffline = false;
+            
+            // Screen navigation
+            const screens = {
+                welcome: 'welcomeScreen',
+                documents: 'documentSelection',
+                capture: 'documentCapture',
+                face: 'faceVerification',
+                review: 'reviewSubmission',
+                success: 'successScreen'
+            };
+            
+            function showScreen(screenName) {
+                // Hide all screens
+                Object.values(screens).forEach(screen => {
+                    document.getElementById(screen).classList.add('hidden');
+                });
+                
+                // Show target screen
+                document.getElementById(screens[screenName]).classList.remove('hidden');
+                currentScreen = screenName;
+                
+                // Update URL without reloading (for browser back button support)
+                history.pushState({screen: screenName}, '', `#${screenName}`);
+            }
+            
+            // Language toggle
+            document.getElementById('languageToggle').addEventListener('click', function() {
+                selectedLanguage = selectedLanguage === 'hindi' ? 'english' : 'hindi';
+                const langDisplay = document.querySelector('[data-bind="currentLanguage"]');
+                langDisplay.textContent = selectedLanguage === 'hindi' ? 'हिं' : 'EN';
+                
+                // TODO: Implement full language switching logic
+            });
+            
+            // Start KYC flow
+            document.getElementById('startKYC').addEventListener('click', function() {
+                showScreen('documents');
+            });
+            
+            // Document selection
+            document.querySelectorAll('.document-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // Visual feedback
+                    document.querySelectorAll('.document-option').forEach(opt => {
+                        opt.classList.remove('border-primary', 'bg-blue-50');
+                    });
+                    this.classList.add('border-primary', 'bg-blue-50');
+                    
+                    // Navigate to capture after short delay
+                    setTimeout(() => {
+                        showScreen('capture');
+                    }, 500);
+                });
+            });
+            
+            // Document capture
+            document.getElementById('capturePhoto').addEventListener('click', function() {
+                // Simulate photo capture
+                this.innerHTML = '<span class="material-icons text-2xl">check</span>';
+                this.classList.remove('bg-primary');
+                this.classList.add('bg-success');
+                
+                setTimeout(() => {
+                    showScreen('face');
+                }, 1000);
+            });
+            
+            // Face verification
+            document.getElementById('startFaceVerification').addEventListener('click', function() {
+                const button = this;
+                button.textContent = 'सत्यापन हो रहा है... | Verifying...';
+                button.disabled = true;
+                
+                // Simulate liveness detection process
+                setTimeout(() => {
+                    showScreen('review');
+                }, 3000);
+            });
+            
+            // Submit KYC
+            document.getElementById('submitKYC').addEventListener('click', function() {
+                const button = this;
+                button.innerHTML = '<span class="material-icons align-middle mr-2 animate-spin">sync</span>जमा हो रहा है... | Submitting...';
+                button.disabled = true;
+                
+                setTimeout(() => {
+                    showScreen('success');
+                }, 2000);
+            });
+            
+            // Offline detection
+            function updateOfflineStatus() {
+                isOffline = !navigator.onLine;
+                const indicator = document.getElementById('offlineIndicator');
+                
+                if (isOffline) {
+                    indicator.classList.remove('hidden');
+                } else {
+                    indicator.classList.add('hidden');
+                }
+            }
+            
+            window.addEventListener('online', updateOfflineStatus);
+            window.addEventListener('offline', updateOfflineStatus);
+            updateOfflineStatus();
+            
+            // Browser back button support
+            window.addEventListener('popstate', function(event) {
+                if (event.state && event.state.screen) {
+                    showScreen(event.state.screen);
+                }
+            });
+            
+            // Language selection in welcome screen
+            document.querySelectorAll('.language-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.language-btn').forEach(b => {
+                        b.classList.remove('border-primary', 'bg-primary', 'text-primary-foreground');
+                        b.classList.add('border-border', 'bg-card', 'text-foreground');
+                    });
+                    
+                    this.classList.remove('border-border', 'bg-card', 'text-foreground');
+                    this.classList.add('border-primary', 'bg-primary', 'text-primary-foreground');
+                });
+            });
+            
+            // Initialize
+            showScreen('welcome');
+            
+            // Voice guidance simulation
+            document.querySelector('button[class*="voice"]')?.addEventListener('click', function() {
+                // TODO: Implement text-to-speech functionality
+                console.log('Voice guidance activated');
+            });
+            
+        })();
+    </script>
+</body>
+</html>
